@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jzo2o.foundations.mapper.ServeMapper">
+    <!--手动的映射-->
+    <resultMap id="ServeCategoryMap" type="com.jzo2o.foundations.model.dto.response.ServeCategoryResDTO">
+        <!--id映射主键字段-->
+        <id column="serve_type_id" property="serveTypeId"></id>
+        <!--result映射普通字段-->
+        <result column="serve_type_name" property="serveTypeName"></result>
+        <result column="serve_type_icon" property="serveTypeIcon"></result>
+        <result column="city_code" property="cityCode"></result>
+
+        <!--column 数据库中的字段名-->
+        <!--property 实体类中对应的属性 该关键字可以省略... -->
+        <!--ofType 是javaType中的单个对象类型-->
+        <collection property="serveResDTOList" ofType="com.jzo2o.foundations.model.dto.response.ServeSimpleResDTO">
+            <id column="serve_id" property="id"></id>
+            <result column="serve_item_id" property="serveItemId"></result>
+            <result column="serve_item_name" property="serveItemName"></result>
+            <result column="serve_item_icon" property="serveItemIcon"></result>
+            <result column="serve_item_sort_num" property="serveItemSortNum"></result>
+        </collection>
+    </resultMap>
+
+    <select id="queryServeListByRegionId" resultType="com.jzo2o.foundations.model.dto.response.ServeResDTO">
+        SELECT
+            serve.id,
+            serve.sale_status,
+            serve.serve_item_id,
+            item.name AS serve_item_name,
+            item.serve_type_id,
+            serve.region_id,
+            item.reference_price,
+            serve.price,
+            serve.is_hot,
+            serve.create_time,
+            serve.update_time,
+            type.name AS serve_type_name
+        FROM
+            serve
+                inner JOIN serve_item AS item ON serve.serve_item_id = item.id
+                inner JOIN serve_type AS type ON item.serve_type_id = type.id
+        WHERE
+            serve.region_id = #{regionId}
+    </select>
+
+
+    <select id="findServeIconCategoryByRegionId" resultMap="ServeCategoryMap">
+        select
+            st.id as serve_type_id,
+            st.name as serve_type_name,
+            st.serve_type_icon,
+            s.city_code,
+            s.id as serve_id,
+            item.id as serve_item_id,
+            item.name as serve_item_name,
+            item.serve_item_icon,
+            item.sort_num as serve_item_sort_num
+        from
+            serve s
+                inner join serve_item item on s.serve_item_id = item.id
+                inner join serve_type st on item.serve_type_id = st.id
+        where s.region_id=#{regionId}
+        and s.sale_status=2
+        order by st.sort_num,item.sort_num
+    </select>
+
+    <select id="findServeTypeByRegionId"
+            resultType="com.jzo2o.foundations.model.dto.response.ServeAggregationTypeSimpleResDTO">
+        select
+            st.id serveTypeId,
+            st.img serveTypeImg,
+            st.sort_num serveTypeNum,
+            st.name serveTypeName
+        from  serve s
+                  inner join serve_item si on s.serve_item_id = si.id
+                  inner join serve_type st on si.serve_type_id = st.id
+        where s.region_id=#{regionId}
+          and s.sale_status=2
+        group by
+            st.id
+        order by
+            st.sort_num asc ,
+            st.create_time desc
+    </select>
+    <select id="findHotServeListByRegionId" resultType="com.jzo2o.foundations.model.dto.response.ServeAggregationSimpleResDTO">
+        select
+            s.id,
+            s.serve_item_id,
+            s.price,
+            s.city_code,
+            si.name  serve_item_name,
+            si.img  serve_item_img,
+            si.detail_img,
+            si.unit
+        from
+            serve s
+                inner join serve_item  si on s.serve_item_id = si.id
+        where
+            s.is_hot = 1
+          and s.sale_status = 2
+          and s.region_id = #{regionId}
+        order by s.update_time desc
+    </select>
+    <select id="findById" resultType="com.jzo2o.api.foundations.dto.response.ServeAggregationResDTO"
+            parameterType="java.lang.Long">
+        SELECT
+            serve.id,
+            item.name serveItemName,
+            type.id serveTypeId,
+            item.id serveItemId,
+            serve.sale_status,
+            serve.city_code,
+            serve.price,
+            serve.is_hot,
+            serve.hot_time_stamp,
+            item.sort_num serveItemSortNum,
+            type.name serveTypeName,
+            type.img serveTypeImg,
+            item.unit,
+            item.img serveItemImg,
+            item.detail_img,
+            item.serve_item_icon serveItemIcon
+        FROM serve
+                 inner JOIN serve_item AS item ON item.id = serve.serve_item_id
+                 inner JOIN serve_type AS type ON type.id = item.serve_type_id
+        WHERE
+            serve.id = #{id}
+    </select>
+
+</mapper>
